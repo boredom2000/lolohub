@@ -227,26 +227,43 @@
     let gate = null;
     // keys must not reach the game behind the card
     addEventListener('keydown', (e) => { if (gate) e.stopImmediatePropagation(); }, true);
-    const showGate = (price) => {
+    const showGate = (price, overtime) => {
       if (gate) return;
       const game = W.game(id) || { name: 'this game' };
       gate = document.createElement('div');
       gate.className = 'lolo-gate';
       const hint = W.server && !W.user ? '<p style="font-size:15px;opacity:.8">Got a profile? Log in on the hub to use your gold.</p>' : '';
+      const what = overtime
+        ? `<b>${game.minutes} more minutes</b> of <b>${game.name}</b> cost <b>${price} gold</b>`
+        : `A round of <b>${game.name}</b> costs <b>${price} gold</b>`;
       gate.innerHTML = `<div class="box"><div class="big">🪙</div><h2>NOT ENOUGH GOLD!</h2>
-        <p>A round of <b>${game.name}</b> costs <b>${price} gold</b>. You have <b>${W.gold}</b>.</p>
+        <p>${what}. You have <b>${W.gold}</b>.</p>
         <p>Finish a lesson on <b>WORK HARD</b> to earn more, then come back and PLAY HARD!</p>${hint}
         <a class="work" href="${ROOT}?tab=work">📚 WORK HARD</a><a class="hub" href="${ROOT}">LOLO HUB</a></div>`;
       document.body.appendChild(gate);
     };
-    const pay = async () => {
+    let played = 0; // seconds of active play since the last payment
+    const pay = async (overtime) => {
+      played = 0;
       const r = await W.spend(id);
-      if (!r.ok) { showGate(r.price); return false; }
-      if (r.price) toast(`−${r.price} ${W.coin(20)} <span style="color:#fff">· ${W.gold} left</span>`);
+      if (!r.ok) { showGate(r.price, overtime); return false; }
+      const more = overtime ? ` <span style="color:#fff">· ${(W.game(id) || {}).minutes} more min</span>` : '';
+      if (r.price) toast(`−${r.price} ${W.coin(20)}${more} <span style="color:#fff">· ${W.gold} left</span>`);
       return true;
     };
-    const start = () => pay();
+    // a page can skip the opening charge (e.g. Lolo Kart's online races, open to friends without gold)
+    const free = () => !!(window.LoloFreeOpen && window.LoloFreeOpen());
+    const start = () => (free() ? null : pay());
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
+    // long rounds: one payment covers the game's catalog "minutes" of real play (page visible, a touch, click or key
+    // in the last 30 s); a game still going 25% past that is charged again, so a 15-minute battle costs about 3 rounds
+    let lastInput = Date.now();
+    for (const t of ['keydown', 'pointerdown', 'pointermove', 'touchstart']) addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+    setInterval(() => {
+      const game = W.catalog && W.game(id);
+      if (!game || !game.minutes || gate || free() || document.hidden || Date.now() - lastInput > 30000) return;
+      if (++played >= game.minutes * 60 * 1.25) pay(true);
+    }, 1000);
     // round breaks: every game calls loloAd(name, done) before its next round
     const orig = window.loloAd;
     if (orig) window.loloAd = (name, done) => { pay().then((ok) => { if (ok) orig(name, done); }); };

@@ -44,7 +44,11 @@
     const rng = LK.rng(def.seed || 1234);
     const ctx = makeCtx(track, root, rng);
     if (def.scenery) def.scenery(ctx);
-    root.userData.tick = ctx._ticks;
+    // a board over the road before every fork
+    for (const f of track.forks) {
+      const s = track.at(f.i0 - Math.round(6 / track.spacing));
+      ctx.sign('\u25C0 SPLIT \u25B6', s.x, s.y + 10, s.z, s.yaw + Math.PI, 8, 2, '#ffe81a', '#2a0055');
+    }    root.userData.tick = ctx._ticks;
     return root;
   };
 
@@ -65,6 +69,7 @@
     const s = track.s[0], th = track.def.theme;
     const span = s.hw + 1.5;
     const g = new THREE.Group();
+    g.name = 'start gate';
     g.position.set(s.x, s.y, s.z);
     g.rotation.y = s.yaw;
     const pm = LK.toon(th.gate || 0xff2fd6);

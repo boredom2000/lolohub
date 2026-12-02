@@ -10,9 +10,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Orbitron:wght@500;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="Menu/menu.css">
   <!-- Google AdSense (H5 Games Ads): the hub's shared loader, configured in ../../core/ads.js -->
   <script src="../../core/ads.js"></script>
+  <!-- online races (?online=1, the link friends get) are free: no gold charged when the page opens -->
+  <script>window.LoloFreeOpen = () => /[?&]online=1\b/.test(location.search);</script>
   <script src="../../core/wallet.js"></script>
 </head>
 <body class="menu">
@@ -27,19 +29,35 @@
     <button id="pauseBtn" title="Pause">&#x275A;&#x275A;</button>
   </div>
 
+  <!-- menu screens (Menu/flow.js switches them) -->
+  <!-- 0. title -->
+  <section id="screenTitle" class="screen hidden">
+    <div class="title-wrap">
+      <h1 class="logo" id="titleLogo">LOLO KART</h1>
+      <div class="title-sub">8 CRAZY DRIVERS &middot; 10 WILD TRACKS &middot; 8 WACKY POWERS</div>
+    </div>
+    <div class="title-space"></div>
+    <div class="title-btns">
+      <button id="btnSolo" class="btn go huge default" data-nav>&#x1F3C1; SOLO RACE</button>
+      <button id="btnOnline" class="btn online huge hidden" data-nav>&#x1F310; ONLINE RACE</button>
+    </div>
+    <div class="title-tip">ARROWS / WASD to drive &middot; SPACE brake &middot; SHIFT / E use item &middot; ENTER to pick</div>
+  </section>
+
   <!-- 1. driver select -->
-  <section id="screenDriver" class="screen">
-    <header>
-      <h1 class="logo" data-text="LOLO KART">LOLO KART</h1>
-      <h2>CHOOSE YOUR DRIVER</h2>
-    </header>
+  <section id="screenDriver" class="screen hidden">
+    <header><h2 class="screen-title">CHOOSE YOUR DRIVER</h2></header>
     <div class="driver-body">
       <div class="preview-space"></div>
       <div id="driverInfo" class="panel">
-        <div class="d-name" id="dName">LOLO</div>
-        <div class="d-class" id="dClass">ALL-ROUNDER</div>
+        <div class="d-head"><span class="d-emoji" id="dEmoji"></span><div><div class="d-name" id="dName">LOLO</div><div class="d-class" id="dClass"></div></div></div>
+        <div class="d-tag" id="dTag"></div>
         <div class="gauges" id="gauges"></div>
-        <button id="driverNext" class="big">NEXT &#9654;</button>
+        <div class="d-power" id="dPower"></div>
+        <div class="d-btns">
+          <button id="driverBack" class="btn" data-nav>&#9664;</button>
+          <button id="driverNext" class="btn go big default" data-nav>NEXT &#9654;</button>
+        </div>
       </div>
     </div>
     <div id="driverGrid" class="cards"></div>
@@ -47,14 +65,32 @@
 
   <!-- 2. track select -->
   <section id="screenTrack" class="screen hidden">
-    <header>
-      <h1 class="logo small" data-text="LOLO KART">LOLO KART</h1>
-      <h2>CHOOSE A TRACK</h2>
-    </header>
+    <header><h2 class="screen-title">CHOOSE A TRACK</h2></header>
     <div id="trackGrid" class="tracks"></div>
-    <div class="track-foot">
-      <button id="trackBack" class="small">&#9664; BACK</button>
+    <div class="foot">
+      <button id="trackBack" class="btn" data-nav>&#9664; BACK</button>
       <div id="trackDriver" class="track-driver"></div>
+    </div>
+  </section>
+
+  <!-- 3. online lobby (LK.Online) -->
+  <section id="screenLobby" class="screen hidden">
+    <header><h2 class="screen-title" id="lobbyTitle">ONLINE RACE</h2><div class="screen-sub" id="lobbySub"></div></header>
+    <div id="lobbyName" class="lobby-name panel hidden">
+      <div class="ln-q">WHAT'S YOUR RACER NAME?</div>
+      <input id="nameInput" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="NAME">
+      <div id="nameTiles" class="tiles"></div>
+      <button id="nameGo" class="btn go big default" data-nav>LET'S GO! &#9654;</button>
+    </div>
+    <div id="lobbyMsg" class="lobby-msg hidden"></div>
+    <div id="lobbyRoom" class="hidden">
+      <div id="lobbyCount" class="lobby-count hidden"></div>
+      <div id="lobbyGrid" class="lobby-grid"></div>
+    </div>
+    <div class="foot">
+      <button id="lobbyBack" class="btn" data-nav>&#9664; BACK</button>
+      <div id="lobbyPlayers" class="players"></div>
+      <button id="lobbyRename" class="btn small hidden" data-nav>&#x270F;&#xFE0F; NAME</button>
     </div>
   </section>
 
@@ -62,11 +98,15 @@
   <div id="hud">
     <div id="lapBox"><small>LAP</small><span id="lapVal">1/3</span></div>
     <div id="timeBox"><span id="timeVal">0:00.00</span><small id="lapTimeVal"></small></div>
-    <div id="posBox"><span id="posVal">8</span><sup id="posSuf">th</sup><small>/8</small></div>
+    <div id="posBox"><span id="posVal">8</span><sup id="posSuf">th</sup><small id="posSmall">/8</small></div>
+    <div id="coinBox" class="hidden"><i class="coin"></i><span id="coinVal">0</span><small id="coinMax">/10</small></div>
+    <div id="itemSlot" class="hidden empty"><span id="itemIcon"></span><small id="itemName"></small></div>
+    <div id="effects"></div>
     <canvas id="minimap" width="180" height="180"></canvas>
     <div id="speedo"><span id="speedVal">0</span><small>KM/H</small></div>
     <div id="countdown"></div>
     <div id="banner"></div>
+    <div id="hitBanner"></div>
     <div id="wrongWay">WRONG WAY!</div>
   </div>
 
@@ -80,6 +120,7 @@
       <rect x="45" y="3" width="10" height="12" rx="3" fill="#ffe81a"/>
     </svg></div></div>
     <div id="pedals">
+      <button id="itemBtn" title="Use item"><span class="ib-icon"></span><span class="ib-label">ITEM</span></button>
       <button id="brakeBtn" class="pedal">BRAKE</button>
       <button id="gasBtn" class="pedal">GAS</button>
     </div>
@@ -87,13 +128,15 @@
 
   <!-- results -->
   <section id="results" class="overlay hidden">
+    <canvas id="confetti"></canvas>
     <div class="panel results-panel">
-      <h2 id="resTitle">RESULTS</h2>
-      <div id="resTrack" class="res-track"></div>
+      <div class="res-head"><h2 id="resTitle">RESULTS</h2><div id="resTrack" class="res-track"></div></div>
+      <div id="podium"></div>
       <ol id="resList"></ol>
       <div class="row">
-        <button id="resAgain" class="small">&#x21BB; RACE AGAIN</button>
-        <button id="resTracks" class="big">TRACK SELECT</button>
+        <button id="resAgain" class="btn" data-nav>&#x21BB; RACE AGAIN</button>
+        <button id="resTracks" class="btn go big default" data-nav>TRACK SELECT &#9654;</button>
+        <button id="resLobby" class="btn go big hidden" data-nav>BACK TO LOBBY &#9654;</button>
       </div>
     </div>
   </section>
@@ -102,9 +145,9 @@
     <div class="panel">
       <h2>PAUSED</h2>
       <div class="col">
-        <button id="pResume" class="big">RESUME</button>
-        <button id="pRestart" class="small">&#x21BB; RESTART</button>
-        <button id="pQuit" class="small">QUIT TO TRACKS</button>
+        <button id="pResume" class="btn go big default" data-nav>&#9654; RESUME</button>
+        <button id="pRestart" class="btn" data-nav>&#x21BB; RESTART</button>
+        <button id="pQuit" class="btn" data-nav>QUIT</button>
       </div>
     </div>
   </div>
@@ -114,8 +157,8 @@
       <h2 id="quitTitle">Back to the Hub?</h2>
       <p>Your race will be lost.</p>
       <div class="row">
-        <button id="quitNo" class="small">Keep racing</button>
-        <button id="quitYes" class="small danger">Leave</button>
+        <button id="quitNo" class="btn default" data-nav>Keep racing</button>
+        <button id="quitYes" class="btn danger" data-nav>Leave</button>
       </div>
     </div>
   </div>
@@ -124,22 +167,43 @@
 
   <script src="lib/three.min.js"></script>
   <script src="js/core.js"></script>
-  <script src="js/drivers.js"></script>
+  <script src="js/characters.js"></script>
   <script src="js/kartmodel.js"></script>
+  <!-- characters: one folder each (Characters/CLAUDE.md). Add a folder + a line here to add one. -->
+  <script src="Characters/bruno/character.js"></script>
+  <script src="Characters/jinx/character.js"></script>
+  <script src="Characters/kiki/character.js"></script>
+  <script src="Characters/lolo/character.js"></script>
+  <script src="Characters/momo/character.js"></script>
+  <script src="Characters/pipi/character.js"></script>
+  <script src="Characters/tanko/character.js"></script>
+  <script src="Characters/zoom/character.js"></script>
   <script src="js/track.js"></script>
   <script src="js/scenery.js"></script>
+  <script src="js/ambiance.js"></script>
   <script src="js/physics.js"></script>
+  <script src="js/powers.js"></script>
   <script src="js/controllers.js"></script>
   <script src="js/race.js"></script>
   <script src="js/net.js"></script>
+  <script src="js/online.js"></script>
   <script src="js/input.js"></script>
   <script src="js/audio.js"></script>
-  <!-- tracks: one folder each. Add a folder + a line here to add a track. -->
-  <script src="tracks/01-sunny-circuit/track.js"></script>
-  <script src="tracks/02-candy-canyon/track.js"></script>
-  <script src="tracks/03-cloud-coaster/track.js"></script>
-  <script src="tracks/04-volcano-vault/track.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/speedfx.js"></script>
+  <!-- tracks: one folder each (Tracks/CLAUDE.md). Add a folder + a line here to add a track. -->
+  <script src="Tracks/01-sunny-circuit/track.js"></script>
+  <script src="Tracks/02-candy-canyon/track.js"></script>
+  <script src="Tracks/03-cloud-coaster/track.js"></script>
+  <script src="Tracks/04-volcano-vault/track.js"></script>
+  <script src="Tracks/05-jelly-jungle/track.js"></script>
+  <script src="Tracks/06-frosty-peaks/track.js"></script>
+  <script src="Tracks/07-barnyard-bash/track.js"></script>
+  <script src="Tracks/08-sugar-rush/track.js"></script>
+  <script src="Tracks/09-magma-maze/track.js"></script>
+  <script src="Tracks/10-penguin-park/track.js"></script>
+  <script src="Menu/ui.js"></script>
+  <script src="Menu/flow.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

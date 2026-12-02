@@ -120,6 +120,7 @@
       for (let i = 0; i < 5; i++) part(head, G.cyl(0.0, 0.09, 0.32, 6), hc, 0, 0.5 - Math.abs(i - 2) * 0.03, 0.28 - i * 0.15, { rot: [-0.3 + i * 0.15, 0, 0] });
     }
     kart.userData.head = head;
+    g.userData.head = head;
     return g;
   }
 
@@ -206,14 +207,19 @@
     },
   };
 
+  // The kit handed to a character's build(body, kit, def). See Characters/CLAUDE.md.
+  LK.Kit = { G, part, toon, wheel, steeringWheel, flame, driver, bodies: BUILD, OUTLINE };
+
   LK.buildKart = function (d) {
     const root = new THREE.Group();      // world position + yaw
     const tilt = new THREE.Group();      // pitch/roll to match the road
     const body = new THREE.Group();      // bounce / wobble
     root.add(tilt); tilt.add(body);
-    body.userData = { wheels: [], flames: [] };
-    BUILD[d.body](body, d);
-    root.userData = { tilt, body, wheels: body.userData.wheels, flames: body.userData.flames, head: body.userData.head };
+    body.userData = { wheels: [], flames: [], anim: [] };
+    if (d.build) d.build(body, LK.Kit, d); else BUILD[d.body || 'classic'](body, d);
+    if (!body.userData.head) body.userData.head = new THREE.Group();
+    root.userData.anim = body.userData.anim;  // fn(t, dt, kartState) called every frame
+    root.userData = { tilt, body, wheels: body.userData.wheels, flames: body.userData.flames, head: body.userData.head, anim: body.userData.anim };
     return root;
   };
 

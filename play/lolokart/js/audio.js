@@ -1,7 +1,7 @@
 // Tiny synthesized sound: engine hum for the player, plus blips for countdown, bumps, boosts, laps.
 'use strict';
 (function (LK) {
-  let ac = null, master = null, eng = null;
+  let ac = null, master = null, eng = null, noiseBuf = null;
   const Sfx = {
     muted: LK.store.get('muted', false),
     unlock() {
@@ -18,19 +18,57 @@
       o.type = type || 'square';
       o.frequency.setValueAtTime(freq, t);
       if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
-      g.gain.setValueAtTime(vol || 0.2, t);
+      g.gain.setValueAtTime(Math.max(0.0011, (vol || 0.2) * this.v), t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(master);
       o.start(t); o.stop(t + dur + 0.02);
     },
     noise(dur, vol, freq) {
       if (!ac) return;
-      const n = Math.floor(ac.sampleRate * dur), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      if (!noiseBuf) {
+        const n = ac.sampleRate; noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const t = ac.currentTime;
       const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq || 800; g.gain.value = vol || 0.3;
-      s.connect(f); f.connect(g); g.connect(master); s.start();
+      s.buffer = noiseBuf; s.loop = true;
+      f.type = 'lowpass'; f.frequency.value = freq || 800;
+      g.gain.setValueAtTime(Math.max(0.0011, (vol || 0.3) * this.v), t);
+      g.gain.linearRampToValueAtTime(0, t + dur);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
     },
+    v: 1, // volume scale for the next sounds (far-away karts play quieter: Sfx.near(0.4, () => Sfx.hit()))
+    near(v, fn) { const o = this.v; this.v = v; try { fn(); } finally { this.v = o; } },
+    later(ms, fn) { const v = this.v; setTimeout(() => this.near(v, fn), ms); },
+
+    // ---- coins, boxes, powers
+    coin(n) { const f = 1320 + (n || 0) * 40; this.tone(f, 0.08, 'square', 0.1); this.later(60, () => this.tone(f * 1.5, 0.16, 'square', 0.1)); },
+    box() { this.noise(0.18, 0.22, 2500); this.tone(500, 0.2, 'triangle', 0.15, 1400); },
+    tick(i) { this.tone(i % 2 ? 1100 : 900, 0.035, 'square', 0.05); },
+    item() { this.tone(988, 0.1, 'square', 0.13); this.later(90, () => this.tone(1319, 0.25, 'square', 0.13)); },
+    use(power) {
+      switch (power) {
+        case 'turbo': this.tone(200, 0.7, 'sawtooth', 0.16, 1200); this.noise(0.7, 0.25, 4000); break;
+        case 'goo': this.tone(300, 0.25, 'sine', 0.25, 60); this.noise(0.2, 0.2, 400); break;
+        case 'boing': [0, 1, 2].forEach((i) => this.later(i * 70, () => this.tone(300 + i * 220, 0.12, 'triangle', 0.18, 900 + i * 300))); break;
+        case 'bubble': this.tone(400, 0.4, 'sine', 0.18, 1600); this.later(120, () => this.tone(800, 0.25, 'sine', 0.12, 2000)); break;
+        case 'zap': this.noise(0.5, 0.3, 6000); this.tone(1800, 0.45, 'sawtooth', 0.12, 120); break;
+        case 'magnet': this.tone(150, 0.6, 'square', 0.1, 600); this.tone(152, 0.6, 'square', 0.1, 606); break;
+        case 'ghost': this.tone(600, 0.8, 'sine', 0.14, 300); this.later(150, () => this.tone(450, 0.7, 'sine', 0.1, 900)); break;
+        case 'honk': this.tone(233, 0.45, 'square', 0.22); this.tone(294, 0.45, 'square', 0.18); this.noise(0.4, 0.2, 700); break;
+        default: this.click();
+      }
+    },
+    hit(kind) {
+      if (kind === 'flip') { this.tone(180, 0.35, 'triangle', 0.25, 900); this.noise(0.2, 0.3, 900); }
+      else if (kind === 'shrink') { this.tone(1200, 0.5, 'square', 0.12, 2400); this.noise(0.3, 0.25, 7000); }
+      else if (kind === 'flat') { this.tone(500, 0.3, 'square', 0.15, 80); this.noise(0.15, 0.3, 300); }
+      else { this.tone(700, 0.6, 'triangle', 0.2, 150); this.noise(0.25, 0.25, 1500); } // spin: wheee-ooo
+    },
+    shield() { this.tone(900, 0.12, 'sine', 0.2, 300); this.noise(0.12, 0.3, 5000); },
+    drop(n) { for (let i = 0; i < (n || 1); i++) this.later(i * 70, () => this.tone(1500 - i * 150, 0.1, 'square', 0.08, 900)); },
+    poof() { this.noise(0.25, 0.12, 1200); },
     count() { this.tone(440, 0.25, 'square', 0.18); },
     go() { this.tone(880, 0.5, 'square', 0.2); this.tone(1320, 0.5, 'triangle', 0.12); },
     bump(p) { this.noise(0.18, Math.min(0.5, 0.1 + p * 0.03), 500); this.tone(120, 0.15, 'triangle', 0.2, 60); },
