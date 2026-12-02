@@ -303,7 +303,8 @@
       const kartOf = (r) => (race.karts ? race.karts.find((k) => k.id === r.id) : null);
       const who = (r) => (r.id === meId ? 'YOU' : opts.names && opts.names[r.driverId] ? opts.names[r.driverId] : opts.online ? 'AI' : '');
       const coinsOf = (r) => { const k = kartOf(r); if (!k) return null; return k.coinsGot != null ? k.coinsGot : k.coins != null ? k.coins : null; };
-      $('resTitle').textContent = !me ? 'RESULTS' : me.place === 1 ? 'YOU WIN!' : me.place <= 3 ? 'PODIUM! ' + LK.ordinal(me.place).toUpperCase() : LK.ordinal(me.place).toUpperCase() + ' PLACE!';
+      // TRUE SOLO (no bots): no "you win", just the time
+      $('resTitle').textContent = !me ? 'RESULTS' : res.length === 1 ? 'FINISHED! ' + LK.fmtTime(me.time) : me.place === 1 ? 'YOU WIN!' : me.place <= 3 ? 'PODIUM! ' + LK.ordinal(me.place).toUpperCase() : LK.ordinal(me.place).toUpperCase() + ' PLACE!';
       $('resTitle').className = me && me.place === 1 ? 'win' : '';
       $('resTrack').textContent = race.track ? race.track.def.name : '';
 

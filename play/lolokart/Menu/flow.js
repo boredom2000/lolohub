@@ -182,9 +182,10 @@
     const others = LK.DRIVERS.map((d, i) => i).filter((i) => i !== M.driver);
     const rng = LK.rng(Date.now() & 0xffff);
     for (let i = others.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [others[i], others[j]] = [others[j], others[i]]; }
+    // TRUE SOLO (M.alone): no AI at all, the player drives the track alone
     const setup = {
       trackId: t.id, laps: LK.LAPS, seed: (Date.now() & 0xffffff) || 1,
-      entrants: others.map((i) => ({ driverId: LK.DRIVERS[i].id, kind: 'ai' }))
+      entrants: (M.alone ? [] : others).map((i) => ({ driverId: LK.DRIVERS[i].id, kind: 'ai' }))
         .concat([{ driverId: LK.DRIVERS[M.driver].id, kind: 'local', playerId: LK.Net ? LK.Net.playerId : 'me' }]),
     };
     LK.Game.startRace(setup);
@@ -196,7 +197,8 @@
     // title logo: one bouncing span per letter
     const logo = $('titleLogo');
     logo.innerHTML = logo.textContent.trim().split('').map((c, i) => (c === ' ' ? '<span class="sp"></span>' : `<span style="animation-delay:${i * 0.08}s">${c}</span>`)).join('');
-    $('btnSolo').addEventListener('click', () => { click(); M.show('driver'); });
+    $('btnSolo').addEventListener('click', () => { click(); M.alone = false; M.show('driver'); });
+    $('btnAlone').addEventListener('click', () => { click(); M.alone = true; M.show('driver'); });
     $('btnOnline').addEventListener('click', () => { click(); M.show('lobby'); });
     UI.buildDriverGrid((i) => M.pickDriver(i), () => { click(); M.show('track'); });
     $('driverNext').addEventListener('click', () => { click(); M.show('track'); });
