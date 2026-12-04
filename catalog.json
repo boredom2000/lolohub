@@ -22,6 +22,49 @@
       "extra": { "name": "Study the words first", "href": "work/chinese-w6/?mode=learn" }
     },
     {
+      "section": "Math Training",
+      "subtitle": "Times tables, division, and sums with digits you drag",
+      "lessons": [
+        { "id": "tr-times-1to5", "name": "Times Tables 1-5", "emoji": "✖️", "href": "work/math-train/?lesson=times1", "minutes": 1.5, "gold": 6, "level": 1,
+          "blurb": "× 1, 2, 3, 4 and 5, up to × 10. Dots help with the first ones." },
+        { "id": "tr-times-6to10", "name": "Times Tables 6-10", "emoji": "🚀", "href": "work/math-train/?lesson=times2", "minutes": 2, "gold": 8, "level": 2,
+          "blurb": "The tricky tables: × 6, 7, 8, 9 and 10." },
+        { "id": "tr-times-boss", "name": "Times Table BOSS", "emoji": "👑", "href": "work/math-train/?lesson=timesboss", "minutes": 3, "gold": 18, "level": 4,
+          "blurb": "20 facts from the whole table up to 10 × 10, with missing numbers too." },
+        { "id": "tr-div-1to5", "name": "Divide by 1-5", "emoji": "🍪", "href": "work/math-train/?lesson=div1", "minutes": 2, "gold": 8, "level": 1,
+          "blurb": "Share cookies out equally: the times tables backwards." },
+        { "id": "tr-div-6to10", "name": "Divide by 6-10", "emoji": "➗", "href": "work/math-train/?lesson=div2", "minutes": 2.5, "gold": 10, "level": 2,
+          "blurb": "54 ÷ 6? Think 6 × ? = 54." },
+        { "id": "tr-div-boss", "name": "Division BOSS", "emoji": "💥", "href": "work/math-train/?lesson=divboss", "minutes": 3.5, "gold": 21, "level": 4,
+          "blurb": "20 mixed division facts up to 100 ÷ 10." },
+        { "id": "tr-add-drag", "name": "Drag & Add", "emoji": "🧲", "href": "work/math-train/?lesson=add", "minutes": 2, "gold": 8, "level": 1,
+          "blurb": "Two-digit sums: drag the digits of the answer into the boxes." },
+        { "id": "tr-add-carry-drag", "name": "Drag & Add: Carry!", "emoji": "🎒", "href": "work/math-train/?lesson=addcarry", "minutes": 2.5, "gold": 10, "level": 2,
+          "blurb": "The ones make 10 or more: carry the 1!" },
+        { "id": "tr-sub-drag", "name": "Drag & Subtract", "emoji": "✂️", "href": "work/math-train/?lesson=sub", "minutes": 2, "gold": 8, "level": 1,
+          "blurb": "Two-digit take-away, no borrowing. Drag the digits!" },
+        { "id": "tr-sub-borrow-drag", "name": "Drag & Subtract: Borrow!", "emoji": "🪣", "href": "work/math-train/?lesson=subborrow", "minutes": 3, "gold": 12, "level": 3,
+          "blurb": "Top ones digit too small? Borrow 10 from the tens." }
+      ],
+      "extra": { "name": "The 10 × 10 times table", "href": "work/math-train/?lesson=study" }
+    },
+    {
+      "section": "Math Olympiad",
+      "subtitle": "Puzzles like the math olympiads: think first, every answer shows the trick",
+      "lessons": [
+        { "id": "ol-patterns", "name": "Number Puzzles", "emoji": "🔢", "href": "work/olympiad/?lesson=patterns", "minutes": 6, "gold": 24, "level": 2,
+          "blurb": "Strange patterns, 1 + 2 + … + 20, counting digits, two numbers from their sum." },
+        { "id": "ol-logic", "name": "Logic & Counting", "emoji": "🧩", "href": "work/olympiad/?lesson=logic", "minutes": 6, "gold": 24, "level": 2,
+          "blurb": "Handshakes, outfits, kids in a line, fence posts, socks in the dark, days of the week." },
+        { "id": "ol-shapes", "name": "Shape Puzzles", "emoji": "🔺", "href": "work/olympiad/?lesson=shapes", "minutes": 6, "gold": 24, "level": 3,
+          "blurb": "How many squares? How many triangles? Matchsticks and painted cubes." },
+        { "id": "ol-stories", "name": "Clever Stories", "emoji": "🐔", "href": "work/olympiad/?lesson=stories", "minutes": 6, "gold": 24, "level": 3,
+          "blurb": "Chickens and cows, a snail in a well, coins, sawing logs, working backwards." },
+        { "id": "ol-boss", "name": "Olympiad BOSS", "emoji": "🏅", "href": "work/olympiad/?lesson=boss", "minutes": 7, "gold": 42, "level": 4,
+          "blurb": "Six hard puzzles from every topic. Beat them all!" }
+      ]
+    },
+    {
       "section": "Math · Column sums",
       "subtitle": "Write the answer right to left, one digit at a time",
       "lessons": [

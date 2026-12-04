@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Math Training | Lolo Hub WORK HARD</title>
+<meta name="description" content="Math training on Lolo Hub: times tables to 10 x 10, division facts, and adding and subtracting 2-digit numbers by dragging digits.">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Patrick+Hand&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../kit/kit.css">
+<script src="../../core/wallet.js"></script>
+<script src="../kit/kit.js"></script>
+<style>
+  .inline { font: 900 clamp(44px, 12vw, 76px)/1.1 'Fraunces', Georgia, serif; margin-top: 18px; }
+  .dotgrid { display: inline-grid; gap: 5px; margin: 4px auto 10px; padding: 8px; border-radius: 10px; background: #f4f8ff; }
+  .dotgrid i { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffb36b, #e8590c); animation: pop 0.35s backwards; }
+  .share { font-size: clamp(30px, 8vw, 44px); letter-spacing: 0.04em; line-height: 1.25; margin: 4px 0 8px; }
+
+  /* drag the digits: a column sum */
+  .colsum { display: inline-grid; grid-auto-rows: auto; justify-content: center; margin: 22px auto 4px; font: 900 clamp(48px, 13vw, 76px)/1 'Fraunces', Georgia, serif; }
+  .colsum .c { width: clamp(52px, 14vw, 78px); height: clamp(60px, 15vw, 86px); display: flex; align-items: center; justify-content: center; }
+  .colsum .op { color: var(--margin); }
+  .colsum .line { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--ink); margin: 6px 0 10px; }
+  .slot { border: 4px dashed #9bb8ec; border-radius: 14px; background: #fbfdff; color: var(--blue); cursor: pointer; transition: transform 0.1s, background 0.1s; }
+  .slot.has { border-style: solid; border-color: var(--blue); animation: pop 0.3s; }
+  .slot.over { background: #fff4c2; transform: scale(1.08); border-color: #e6a700; }
+  .colsum.right .slot { border-color: var(--good); color: var(--good); background: #e9fbee; }
+  .colsum.wrong .slot { border-color: var(--bad); color: var(--bad); }
+  .dtray { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; max-width: 440px; margin: 16px auto 0; touch-action: none; }
+  .dtray button { height: 70px; border-radius: 16px; font: 900 40px 'Fraunces', serif; background: #fff4c2; box-shadow: 0 5px 0 #e6cf6b; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .dtray button:active { transform: translateY(3px); }
+  .ghost { position: fixed; z-index: 40; pointer-events: none; width: 70px; height: 74px; margin: -37px 0 0 -35px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    font: 900 46px 'Fraunces', serif; background: #ffd84d; box-shadow: 0 12px 24px #0004; transform: rotate(-6deg) scale(1.1); }
+  .draghelp { font-size: 18px; color: var(--soft); text-align: center; margin-top: 8px; }
+  /* scratch notes the child drops on the card (a carried 1, a borrowed 10…) */
+  .note { position: absolute; z-index: 5; width: 44px; height: 48px; margin: -24px 0 0 -22px; display: flex; align-items: center; justify-content: center;
+    font: 400 38px 'Patrick Hand', 'Nunito', sans-serif; color: #8e44ec; background: #f3e9ff; border: 2px dashed #b98cf0; border-radius: 10px;
+    cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; animation: pop 0.3s; }
+
+  /* study sheet */
+  .tt { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; max-width: 620px; margin: 16px auto 0; }
+  .tt button { aspect-ratio: 1; border-radius: 6px; font: 800 clamp(13px, 3.4vw, 20px) 'Nunito', sans-serif; background: #fff; box-shadow: 0 2px 4px #0002; padding: 0; }
+  .tt button.h { background: #dbe8ff; font-weight: 900; }
+  .tt button.lit { background: #fff4c2; }
+  .tt button.hit { background: #ffd84d; transform: scale(1.15); }
+  .ttsay { text-align: center; font: 900 clamp(34px, 9vw, 54px) 'Fraunces', serif; min-height: 64px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<script>
+'use strict';
+const { rnd, pick, shuffle, tone } = LessonKit;
+
+let used = new Set();
+function fresh(make, key) { let r, g = 0; do { r = make(); } while (used.has(key(r)) && g++ < 60); used.add(key(r)); return r; }
+const reset = () => { used = new Set(); };
+
+/* ---------- times tables ---------- */
+function dots(a, b) {
+  let h = `<div class="dotgrid" style="grid-template-columns:repeat(${b},20px)">`;
+  for (let k = 0; k < a * b; k++) h += `<i style="animation-delay:${k * 0.015}s"></i>`;
+  return h + '</div>';
+}
+function timesQ(tables) {
+  return (i) => {
+    const [a, b] = fresh(() => [pick(tables), rnd(1, 10)], (x) => x.join('x'));
+    const [x, y] = Math.random() < 0.5 ? [a, b] : [b, a];
+    const pic = i < 3 && x * y <= 40 ? dots(x, y) : '';
+    const hint = a === 9 ? `9 × ${b} = 10 × ${b} − ${b}` : a === 5 ? `Count by 5s: ${b} jumps.` : a === 10 ? 'Just add a 0!'
+      : b > 2 && a > 2 ? `Try ${a} × ${b - 1} = ${a * (b - 1)}, then add ${a} more.` : `Count by ${a}s.`;
+    return { kind: 'num', ans: x * y, html: `${pic}<div class="inline">${x} × ${y} = {?}</div>`, hint };
+  };
+}
+function timesBoss(i) {
+  const [a, b] = fresh(() => [rnd(2, 10), rnd(2, 10)], (x) => [Math.min(...x), Math.max(...x)].join('x'));
+  if (i % 5 === 4) return { kind: 'num', ans: b, html: `<div class="inline">${a} × {?} = ${a * b}</div>`, hint: `Count by ${a}s up to ${a * b}.` };
+  return { kind: 'num', ans: a * b, html: `<div class="inline">${a} × ${b} = {?}</div>`, hint: `Think ${a} × ${b - 1} = ${a * (b - 1)}, plus ${a}.` };
+}
+
+/* ---------- division (times tables backwards) ---------- */
+const THINGS = ['🍪', '🍬', '🍓', '⚽', '🦆', '🌟', '🍩', '🐟'];
+function divQ(divisors) {
+  return (i) => {
+    const [d, q] = fresh(() => [pick(divisors), rnd(1, 10)], (x) => x.join('/'));
+    const n = d * q;
+    const hint = `Think: ${d} × ? = ${n}`;
+    if (i < 3 && n <= 30 && d > 1) {
+      const t = pick(THINGS);
+      return { kind: 'num', ans: q, hint, html: `<div class="share">${t.repeat(n)}</div><div class="q">${n} ${t} shared by ${d} friends. How many each?</div><div class="inline" style="font-size:clamp(36px,10vw,60px)">${n} ÷ ${d} = {?}</div>` };
+    }
+    if (i % 4 === 3) return { kind: 'num', ans: d, hint: `Think: ? × ${q} = ${n}`, html: `<div class="inline">${n} ÷ {?} = ${q}</div>` };
+    return { kind: 'num', ans: q, hint, html: `<div class="inline">${n} ÷ ${d} = {?}</div>` };
+  };
+}
+
+/* ---------- drag the digits: 2-digit + and − ---------- */
+let keyHandler = null;
+function colSum(a, b, op) {
+  const ans = op === '+' ? a + b : a - b;
+  const sa = String(a), sb = String(b), sr = String(ans);
+  const w = Math.max(sa.length, sb.length, sr.length);
+  const cell = (c, cls = '') => `<div class="c ${cls}">${c}</div>`;
+  const row = (s, lead) => cell(lead, 'op') + Array.from({ length: w }, (_, k) => cell(s[k - (w - s.length)] ?? '')).join('');
+  const slots = cell('') + Array.from({ length: w }, (_, k) => k < w - sr.length ? cell('') : `<div class="c slot" data-i="${k - (w - sr.length)}"></div>`).join('');
+  const html = `<div class="colsum" id="colsum" style="grid-template-columns:repeat(${w + 1},auto)">${row(sa, '')}${row(sb, op === '+' ? '+' : '−')}<div class="line"></div>${slots}</div>`;
+  const carry = op === '+' ? (a % 10) + (b % 10) >= 10 : (a % 10) < (b % 10);
+  const hint = op === '+'
+    ? (carry ? `Ones first: ${a % 10} + ${b % 10} = ${(a % 10) + (b % 10)}. Write ${((a % 10) + (b % 10)) % 10}, carry 1 to the tens!` : `Ones first: ${a % 10} + ${b % 10}, then tens: ${Math.floor(a / 10)} + ${Math.floor(b / 10)}.`)
+    : (carry ? `${a % 10} − ${b % 10}? Too small! Borrow 10: ${10 + a % 10} − ${b % 10} = ${10 + a % 10 - b % 10}, and the tens go down by 1.` : `Ones first: ${a % 10} − ${b % 10}, then tens: ${Math.floor(a / 10)} − ${Math.floor(b / 10)}.`);
+  return { kind: 'custom', ans, html, hint, mount: dragMount(sr) };
+}
+function dragMount(want) {
+  return (el, api) => {
+    const n = want.length, vals = Array(n).fill(null);
+    let tries = 0, over = null, done = false;
+    const box = document.getElementById('colsum');
+    const slots = [...box.querySelectorAll('.slot')];
+    el.innerHTML = `<div class="dtray" id="dtray"></div><div class="draghelp">Drag the numbers into the boxes (or tap them). Drop one anywhere on the card to keep a note ✏️ (up to 5)</div>
+      <div class="tools"><button type="button" class="del" id="dClear">⌫ Clear</button><button type="button" class="go" id="dGo">✔ Check</button></div>`;
+    const tray = document.getElementById('dtray');
+    const render = () => slots.forEach((s, i) => { s.textContent = vals[i] ?? ''; s.classList.toggle('has', vals[i] != null); });
+    const put = (i, d) => { if (done) return; vals[i] = d; render(); tone([600 + d * 40], 'square', 0, 0.05, 0.03); };
+    const firstEmpty = () => vals.indexOf(null);
+    function check() {
+      if (done) return;
+      if (vals.includes(null)) { document.getElementById('fb').textContent = 'Fill every box first!'; document.getElementById('fb').className = 'feedback bad'; return; }
+      if (vals.join('') === want) { done = true; box.classList.add('right'); api.right(); return; }
+      tries++;
+      box.classList.add('wrong');
+      api.wrong();
+      if (tries >= 2) { done = true; box.classList.remove('wrong'); want.split('').forEach((d, i) => { vals[i] = d; }); render(); box.classList.add('right'); }
+      else setTimeout(() => { box.classList.remove('wrong'); vals.fill(null); render(); }, 500);
+    }
+    // drag a digit with the pointer: onDrop(x, y, slot or null) after a real drag, onTap() after a tap
+    const card = document.getElementById('card');
+    function drag(e, d, onDrop, onTap, hideEl) {
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY;
+      let ghost = null;
+      const move = (ev) => {
+        if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) {
+          ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = d; document.body.appendChild(ghost);
+          if (hideEl) hideEl.style.visibility = 'hidden';
+        }
+        if (!ghost) return;
+        ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
+        const t = document.elementFromPoint(ev.clientX, ev.clientY);
+        const s = !done && t && t.closest ? t.closest('.slot') : null;
+        if (over && over !== s) over.classList.remove('over');
+        over = s; if (s) s.classList.add('over');
+      };
+      const up = (ev) => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (over) over.classList.remove('over');
+        if (hideEl) hideEl.style.visibility = '';
+        if (ghost) { ghost.remove(); onDrop(ev.clientX, ev.clientY, over); }
+        else if (ev.type === 'pointerup') onTap();
+        over = null;
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    }
+    // scratch notes: a digit dropped anywhere on the card stays there (at most MAX_NOTES, the oldest goes)
+    const MAX_NOTES = 5, notes = [];
+    const inCard = (x, y) => { const r = card.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+    function dropNote(x, y, d, note) {
+      if (!inCard(x, y)) { if (note) removeNote(note); return; }
+      const r = card.getBoundingClientRect();
+      if (!note) {
+        note = document.createElement('div');
+        note.className = 'note'; note.textContent = d;
+        note.addEventListener('pointerdown', (e) => drag(e, d, (nx, ny, s) => {
+          if (s) { removeNote(note); put(+s.dataset.i, d); } else dropNote(nx, ny, d, note);
+        }, () => removeNote(note), note));
+        card.appendChild(note);
+        notes.push(note);
+        if (notes.length > MAX_NOTES) removeNote(notes[0]);
+        tone([440], 'triangle', 0, 0.06, 0.04);
+      }
+      note.style.left = (x - r.left) + 'px'; note.style.top = (y - r.top) + 'px';
+    }
+    function removeNote(note) { const k = notes.indexOf(note); if (k >= 0) notes.splice(k, 1); note.remove(); }
+    // tiles: drag into a box (answer) or anywhere on the card (a note), or tap to fill the next box
+    for (let d = 0; d <= 9; d++) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = d;
+      b.addEventListener('pointerdown', (e) => drag(e, String(d),
+        (x, y, s) => { if (s) put(+s.dataset.i, String(d)); else dropNote(x, y, String(d)); },
+        () => { if (!done && firstEmpty() >= 0) put(firstEmpty(), String(d)); }));
+      tray.appendChild(b);
+    }
+    slots.forEach((s, i) => { s.onclick = () => { if (!done && vals[i] != null) { vals[i] = null; render(); } }; });
+    document.getElementById('dClear').onclick = () => { if (!done) { vals.fill(null); render(); } };
+    document.getElementById('dGo').onclick = check;
+    if (keyHandler) removeEventListener('keydown', keyHandler);
+    keyHandler = (e) => {
+      if (done || !document.body.contains(tray)) return;
+      if (/^[0-9]$/.test(e.key) && firstEmpty() >= 0) put(firstEmpty(), e.key);
+      else if (e.key === 'Backspace') { e.preventDefault(); const k = vals.map((v) => v != null).lastIndexOf(true); if (k >= 0) { vals[k] = null; render(); } }
+      else if (e.key === 'Enter') check();
+    };
+    addEventListener('keydown', keyHandler);
+    render();
+  };
+}
+const key2 = (x) => x.join(',');
+function addEasy() { const [a, b] = fresh(() => { const t1 = rnd(1, 8), t2 = rnd(1, 9 - t1), o1 = rnd(0, 9), o2 = rnd(0, 9 - o1); return [t1 * 10 + o1, t2 * 10 + o2]; }, key2); return colSum(a, b, '+'); }
+function addCarry(i) {
+  const [a, b] = fresh(() => {
+    const o1 = rnd(2, 9), o2 = rnd(Math.max(1, 10 - o1), 9);
+    const t1 = rnd(1, 8), t2 = i < 7 ? rnd(1, 8 - t1) : rnd(1, 9); // the last ones go past 100
+    return [t1 * 10 + o1, t2 * 10 + o2];
+  }, key2);
+  return colSum(a, b, '+');
+}
+function subEasy() { const [a, b] = fresh(() => { const t1 = rnd(2, 9), t2 = rnd(1, t1 - 1), o1 = rnd(1, 9), o2 = rnd(0, o1); return [t1 * 10 + o1, t2 * 10 + o2]; }, key2); return colSum(a, b, '−'); }
+function subBorrow() { const [a, b] = fresh(() => { const t1 = rnd(3, 9), t2 = rnd(1, t1 - 1), o1 = rnd(0, 8), o2 = rnd(o1 + 1, 9); return [t1 * 10 + o1, t2 * 10 + o2]; }, key2); return colSum(a, b, '−'); }
+
+/* ---------- study: the 10 × 10 table ---------- */
+function study(el) {
+  el.innerHTML = '<p>Tap a square to see (and hear) the fact. Tables you know well: 1, 2, 5, 10. The rest: one more step!</p><div class="ttsay" id="ttsay">✖️</div><div class="tt" id="tt"></div>';
+  const tt = el.querySelector('#tt');
+  for (let r = 0; r <= 10; r++) for (let c = 0; c <= 10; c++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (!r && !c) b.textContent = '×';
+    else if (!r || !c) { b.textContent = r || c; b.className = 'h'; }
+    else {
+      b.textContent = r * c;
+      b.onclick = () => {
+        tt.querySelectorAll('.lit,.hit').forEach((x) => x.classList.remove('lit', 'hit'));
+        [...tt.children].forEach((x, k) => { const rr = Math.floor(k / 11), cc = k % 11; if ((rr === r && cc <= c && cc) || (cc === c && rr <= r && rr)) x.classList.add('lit'); });
+        b.classList.add('hit');
+        el.querySelector('#ttsay').textContent = `${r} × ${c} = ${r * c}`;
+        LessonKit.say(`${r} times ${c} is ${r * c}`, 'en');
+      };
+    }
+    tt.appendChild(b);
+  }
+}
+
+LessonKit.run({
+  title: 'Math Training',
+  sub: 'Times tables, division, and drag-the-digits sums',
+  lang: 'en', voiceWarn: false,
+  study: { title: 'The Times Table', sub: 'Every fact up to 10 × 10', render: study },
+  lessons: {
+    times1: { id: 'tr-times-1to5', emoji: '✖️', title: 'Times Tables 1-5', sub: '× 1, 2, 3, 4, 5 up to × 10', count: 12, make: timesQ([1, 2, 3, 4, 5]), fast: 5000, level: 1, reset },
+    times2: { id: 'tr-times-6to10', emoji: '🚀', title: 'Times Tables 6-10', sub: '× 6, 7, 8, 9, 10: the tricky ones', count: 12, make: timesQ([6, 7, 8, 9, 10]), fast: 6000, level: 2, reset },
+    timesboss: { id: 'tr-times-boss', emoji: '👑', title: 'Times Table BOSS', sub: '20 facts from the whole 10 × 10 table', count: 20, make: timesBoss, fast: 5000, level: 4, reset },
+    div1: { id: 'tr-div-1to5', emoji: '🍪', title: 'Divide by 1-5', sub: 'Share it out: ÷ 1, 2, 3, 4, 5', count: 12, make: divQ([1, 2, 3, 4, 5]), fast: 6000, level: 1, reset },
+    div2: { id: 'tr-div-6to10', emoji: '➗', title: 'Divide by 6-10', sub: 'The times tables backwards', count: 12, make: divQ([6, 7, 8, 9, 10]), fast: 7000, level: 2, reset },
+    divboss: { id: 'tr-div-boss', emoji: '💥', title: 'Division BOSS', sub: '20 mixed facts, up to 100 ÷ 10', count: 20, make: divQ([2, 3, 4, 5, 6, 7, 8, 9, 10]), fast: 6000, level: 4, reset },
+    add: { id: 'tr-add-drag', emoji: '🧲', title: 'Drag & Add', sub: '2-digit sums, no carrying. Drag the digits!', count: 10, make: addEasy, level: 1, reset },
+    addcarry: { id: 'tr-add-carry-drag', emoji: '🎒', title: 'Drag & Add: Carry!', sub: 'The ones make 10 or more', count: 10, make: addCarry, level: 2, reset },
+    sub: { id: 'tr-sub-drag', emoji: '✂️', title: 'Drag & Subtract', sub: '2-digit take-away, no borrowing', count: 10, make: subEasy, level: 1, reset },
+    subborrow: { id: 'tr-sub-borrow-drag', emoji: '🪣', title: 'Drag & Subtract: Borrow!', sub: 'Top ones too small? Borrow 10!', count: 10, make: subBorrow, level: 3, reset },
+  },
+});
+</script>
+</body>
+</html>

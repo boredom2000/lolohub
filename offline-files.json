@@ -1,5 +1,5 @@
 {
-  "version": "cd02742b972c",
+  "version": "717ee182e832",
   "files": [
     "about.html",
     "ads.txt",
@@ -149,6 +149,10 @@
     "work/math-g3/",
     "work/math-p12/index.html",
     "work/math-p12/",
+    "work/math-train/index.html",
+    "work/math-train/",
+    "work/olympiad/index.html",
+    "work/olympiad/",
     "work/words-p12/index.html",
     "work/words-p12/"
   ],

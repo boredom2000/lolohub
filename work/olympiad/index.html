@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Math Olympiad | Lolo Hub WORK HARD</title>
+<meta name="description" content="Math Olympiad style puzzles on Lolo Hub: number patterns, logic and counting, shape puzzles and clever story problems, each with an explanation.">
+<link rel="icon" href="../../icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Patrick+Hand&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../kit/kit.css">
+<script src="../../core/wallet.js"></script>
+<script src="../kit/kit.js"></script>
+<style>
+  .card .q { text-align: left; margin-top: 26px; }
+  .card .q b { color: var(--blue); }
+  .why { display: block; margin-top: 6px; font: 400 21px/1.35 'Patrick Hand', 'Nunito', sans-serif; color: var(--ink); }
+  .feedback .why { text-align: center; }
+  .fig { display: block; margin: 10px auto 0; max-width: min(300px, 80vw); height: auto; }
+  .seqo { font: 900 clamp(30px, 8vw, 50px)/1.2 'Fraunces', Georgia, serif; text-align: center; margin-top: 10px; letter-spacing: 0.03em; }
+  .seqo .sep { color: #c9d3e0; margin: 0 4px; }
+  .inl { display: inline-block; margin-top: 10px; }
+</style>
+</head>
+<body>
+<script>
+'use strict';
+const { rnd, pick, shuffle } = LessonKit;
+
+// q(text, ans, why, extra): a number-pad question that explains itself when it is over
+function q(text, ans, why, extra = {}) {
+  return Object.assign({ kind: 'num', ans, html: `<div class="q">${text}</div>`, praise: `<span class="why">💡 ${why}</span>`,
+    reveal: `${ans}</b><span class="why">💡 ${why}</span><b>` }, extra);
+}
+const NAMES = ['Mia', 'Leo', 'Ava', 'Sam', 'Zoe', 'Max', 'Lily', 'Ben', 'Emma', 'Noah', 'Ruby', 'Jack'];
+const two = () => { const a = shuffle(NAMES); return [a[0], a[1]]; };
+
+/* ================= 1. Number patterns & puzzles ================= */
+const P = [
+  () => { // growing steps
+    const s = rnd(1, 6), seq = [s]; let d = rnd(1, 2);
+    for (let k = 0; k < 4; k++) { seq.push(seq[k] + d); d++; }
+    const ans = seq[4] + d;
+    return q(`What number comes next?<div class="seqo">${seq.join('<span class="sep">,</span> ')}<span class="sep">,</span> {?}</div>`, ans,
+      `The jumps grow by 1 each time: +${d - 4}, +${d - 3}, +${d - 2}, +${d - 1}, then +${d}.`, { hint: 'Look at the jumps between the numbers.' });
+  },
+  () => { // doubling
+    const s = rnd(2, 5), seq = [s, s * 2, s * 4, s * 8];
+    return q(`What number comes next?<div class="seqo">${seq.join('<span class="sep">,</span> ')}<span class="sep">,</span> {?}</div>`, s * 16,
+      `Each number is double the one before: ${s * 8} + ${s * 8} = ${s * 16}.`, { hint: 'Compare each number with the one before it.' });
+  },
+  () => { // sum & difference
+    const b = rnd(5, 20), d = rnd(2, 10), a = b + d;
+    return q(`Two numbers add up to <b>${a + b}</b>. One is <b>${d}</b> bigger than the other. What is the <b>bigger</b> number?`, a,
+      `Take away the extra ${d}: ${a + b} − ${d} = ${2 * b}. Split it in half: ${b} each. The bigger one is ${b} + ${d} = ${a}.`, { hint: 'Remove the difference first, then share in half.' });
+  },
+  () => { // digits used to write 1..N
+    const n = rnd(12, 30);
+    return q(`You write all the numbers from 1 to <b>${n}</b>. How many <b>digits</b> do you write?`, 9 + 2 * (n - 9),
+      `1 to 9 use 9 digits. 10 to ${n} is ${n - 9} numbers with 2 digits each = ${2 * (n - 9)}. Total 9 + ${2 * (n - 9)} = ${9 + 2 * (n - 9)}.`, { hint: 'One-digit numbers and two-digit numbers separately.' });
+  },
+  () => { // Gauss sum
+    const n = pick([8, 10, 12, 14, 16, 20]);
+    return q(`What is 1 + 2 + 3 + … + ${n}?`, n * (n + 1) / 2,
+      `Make pairs: 1 + ${n}, 2 + ${n - 1}, … each pair is ${n + 1}, and there are ${n / 2} pairs: ${n / 2} × ${n + 1} = ${n * (n + 1) / 2}.`, { hint: `Pair the first with the last: 1 + ${n}.` });
+  },
+  () => { // how often a digit appears
+    const k = rnd(3, 5), d = rnd(2, k - 1), N = k * 10;
+    return q(`You write the numbers from 1 to <b>${N}</b>. How many times do you write the digit <b>${d}</b>?`, k + 10,
+      `As the ones digit: ${Array.from({ length: k }, (_, t) => t * 10 + d).join(', ')} (${k} times). As the tens digit: ${d}0 to ${d}9 (10 times). ${d}${d} counts twice! Total ${k + 10}.`,
+      { hint: `Count the ones place and the tens place separately. Careful with ${d}${d}!` });
+  },
+  () => { // digit sum count
+    const s = rnd(3, 9);
+    return q(`How many 2-digit numbers have digits that add up to <b>${s}</b>?`, s,
+      `The tens digit can be 1 to ${s}: ${Array.from({ length: s }, (_, t) => `${t + 1}${s - t - 1}`).join(', ')}. That is ${s}.`, { hint: 'Start with 10s, then 20s… list them!' });
+  },
+  () => { // odd numbers between
+    const a = rnd(10, 30), b = a + rnd(10, 25);
+    let c = 0; for (let k = a + 1; k < b; k++) if (k % 2) c++;
+    return q(`How many <b>odd</b> numbers are <b>between</b> ${a} and ${b}?`, c,
+      `The odd numbers go from ${a % 2 ? a + 2 : a + 1} to ${b % 2 ? b - 2 : b - 1}, skipping every other number: ${c} of them.`, { hint: 'Between means not counting the two ends.' });
+  },
+];
+
+/* ================= 2. Logic & counting ================= */
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const Lg = [
+  () => {
+    const n = rnd(4, 7);
+    return q(`<b>${n}</b> friends meet. Each friend shakes hands with every other friend <b>once</b>. How many handshakes?`, n * (n - 1) / 2,
+      `The 1st shakes ${n - 1} hands, the 2nd ${n - 2} new ones, … ${Array.from({ length: n - 1 }, (_, t) => n - 1 - t).join(' + ')} = ${n * (n - 1) / 2}.`, { hint: 'Count new handshakes person by person.' });
+  },
+  () => {
+    const s = rnd(3, 5), p = rnd(2, 4), h = rnd(1, 2);
+    return h === 1 ? q(`You have <b>${s}</b> shirts and <b>${p}</b> pairs of pants. How many different outfits (1 shirt + 1 pants) can you make?`, s * p,
+      `Every shirt goes with every pants: ${s} × ${p} = ${s * p}.`, { hint: 'Pick a shirt, then count the pants that go with it.' })
+      : q(`An ice cream shop has <b>${s}</b> flavours and <b>${p}</b> kinds of cone. How many different one-scoop ice creams can you order?`, s * p,
+        `Each flavour with each cone: ${s} × ${p} = ${s * p}.`, { hint: 'Make a little table: flavours one way, cones the other.' });
+  },
+  () => {
+    const [a] = two(), f = rnd(3, 9), b = rnd(3, 9);
+    const th = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+    return q(`Kids stand in a line. ${a} is <b>${th(f)}</b> from the front and <b>${th(b)}</b> from the back. How many kids are in the line?`, f + b - 1,
+      `${f - 1} kids are in front of ${a} and ${b - 1} behind: ${f - 1} + ${b - 1} + 1 (${a}) = ${f + b - 1}. Don't count ${a} twice!`, { hint: `Draw it! Is ${a} counted two times?` });
+  },
+  () => {
+    const m = pick([2, 3, 5]), L = m * rnd(4, 8);
+    return q(`A straight fence is <b>${L} m</b> long. There is a post every <b>${m} m</b>, with a post at <b>both ends</b>. How many posts?`, L / m + 1,
+      `${L} ÷ ${m} = ${L / m} gaps, and there is always one more post than gaps: ${L / m + 1}.`, { hint: 'Try a tiny fence first: 2 gaps need how many posts?' });
+  },
+  () => {
+    const [a, b] = two(), s = rnd(5, 9), d = rnd(2, 4), y = rnd(1, 3), sum = 2 * s + d + 2 * y;
+    return q(`${a} is <b>${d}</b> years older than ${b}. In <b>${y}</b> years their ages will add up to <b>${sum}</b>. How old is ${b} now?`, s,
+      `In ${y} years they add ${2 * y} years together, so now they add up to ${sum} − ${2 * y} = ${sum - 2 * y}. Take away ${a}'s extra ${d}: ${sum - 2 * y - d}, half is ${s}.`, { hint: 'First find their ages added together today.' });
+  },
+  () => {
+    const cols = pick([[2, 'red and blue'], [3, 'red, blue and green'], [4, 'red, blue, green and yellow']]);
+    return q(`A drawer is full of ${cols[1]} socks, all mixed. It is dark! How many socks must you take out to be <b>sure</b> you have two of the same colour?`, cols[0] + 1,
+      `With bad luck the first ${cols[0]} socks are all different colours. The next one MUST match one of them: ${cols[0]} + 1 = ${cols[0] + 1}.`, { hint: 'Imagine the unluckiest picks.' });
+  },
+  () => {
+    const t = rnd(0, 6), n = rnd(8, 30), ans = DAYS[(t + n) % 7];
+    return { kind: 'choice', ans, cols: 2, html: `<div class="q">Today is <b>${DAYS[t]}</b>. What day of the week will it be in <b>${n}</b> days?</div>`,
+      options: shuffle([ans, ...shuffle(DAYS.filter((d) => d !== ans)).slice(0, 3)]).map((d) => ({ label: d, value: d })),
+      praise: `<span class="why">💡 Every 7 days it is ${DAYS[t]} again. ${n} = ${Math.floor(n / 7) * 7} + ${n % 7}, so count ${n % 7} more days.</span>`,
+      reveal: `${ans}</b><span class="why">💡 Every 7 days it is ${DAYS[t]} again. ${n} = ${Math.floor(n / 7) * 7} + ${n % 7}, so count ${n % 7} more days.</span><b>`, hint: 'A week has 7 days: take away whole weeks.' };
+  },
+  () => {
+    const n = rnd(3, 5), cards = [1, 2, 3, 4, 5].slice(0, n);
+    return q(`You have the cards ${cards.map((c) => `<b>[${c}]</b>`).join(' ')}. How many different 2-digit numbers can you make with two different cards?`, n * (n - 1),
+      `${n} choices for the tens digit, then ${n - 1} left for the ones: ${n} × ${n - 1} = ${n * (n - 1)}.`, { hint: 'Pick the tens card first. How many are left?' });
+  },
+];
+
+/* ================= 3. Shape puzzles (with pictures) ================= */
+const svg = (w, h, body) => `<svg class="fig" viewBox="-4 -4 ${w + 8} ${h + 8}">${body}</svg>`;
+const ln = (x1, y1, x2, y2, c = '#1f2a44', sw = 3) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${sw}" stroke-linecap="round"/>`;
+const Sh = [
+  () => { // squares in an n×n grid
+    const n = rnd(2, 4), s = 200 / n;
+    let g = '';
+    for (let k = 0; k <= n; k++) g += ln(k * s, 0, k * s, 200) + ln(0, k * s, 200, k * s);
+    let tot = 0; const parts = [];
+    for (let k = 1; k <= n; k++) { const c = (n - k + 1) ** 2; tot += c; parts.push(`${c} of size ${k}×${k}`); }
+    return q(`How many <b>squares</b> can you find in this picture? (Big ones too!)${svg(200, 200, g)}`, tot, `${parts.join(' + ')} = ${tot}.`, { hint: 'Count small squares, then 2×2 squares, then bigger.' });
+  },
+  () => { // rectangles in a strip
+    const n = rnd(3, 5), s = 260 / n;
+    let g = `<rect x="0" y="0" width="260" height="60" fill="#dbe8ff" stroke="#1f2a44" stroke-width="3"/>`;
+    for (let k = 1; k < n; k++) g += ln(k * s, 0, k * s, 60);
+    const tot = n * (n + 1) / 2;
+    return q(`How many <b>rectangles</b> are in this strip? (A rectangle can be made of several boxes.)${svg(260, 60, g)}`, tot,
+      `${Array.from({ length: n }, (_, k) => `${n - k} made of ${k + 1}`).join(', ')}: ${Array.from({ length: n }, (_, k) => n - k).join(' + ')} = ${tot}.`, { hint: 'Count 1-box rectangles, then 2-box ones, then 3…' });
+  },
+  () => { // triangles in a fan
+    const m = rnd(1, 3), parts = m + 1, tot = parts * (parts + 1) / 2;
+    let g = `<polygon points="120,0 0,180 240,180" fill="#fff4c2" stroke="#1f2a44" stroke-width="3" stroke-linejoin="round"/>`;
+    for (let k = 1; k <= m; k++) g += ln(120, 0, k * 240 / parts, 180);
+    return q(`How many <b>triangles</b> can you find?${svg(240, 180, g)}`, tot,
+      `The bottom line is cut into ${parts} pieces. Any piece or group of pieces side by side makes a triangle: ${Array.from({ length: parts }, (_, k) => parts - k).join(' + ')} = ${tot}.`, { hint: 'Every triangle has the top point. Count them by their bottom side.' });
+  },
+  () => { // matchstick squares
+    const n = rnd(3, 6), s = 40;
+    let g = '';
+    for (let k = 0; k <= n; k++) g += ln(k * s, 0, k * s, s, '#e8590c', 5);
+    for (let k = 0; k < n; k++) g += ln(k * s + 3, 0, k * s + s - 3, 0, '#e8590c', 5) + ln(k * s + 3, s, k * s + s - 3, s, '#e8590c', 5);
+    const big = n + rnd(3, 6);
+    return q(`Here are ${n} squares in a row made of matchsticks.${svg(n * s, s, g)}How many matchsticks do you need for <b>${big}</b> squares in a row?`, 3 * big + 1,
+      `The first square needs 4 sticks, and every new square adds 3: 4 + 3 × ${big - 1} = ${3 * big + 1}.`, { hint: 'How many sticks does each NEW square add?' });
+  },
+  () => { // perimeter from area
+    const side = rnd(2, 9);
+    return q(`A square has a perimeter (the way all around) of <b>${4 * side} cm</b>. What is its <b>area</b> in square cm?`, side * side,
+      `4 equal sides: ${4 * side} ÷ 4 = ${side} cm each. Area = ${side} × ${side} = ${side * side}.`, { hint: 'First find one side.' });
+  },
+  () => { // painted cube
+    const kind = pick([[3, 'exactly 3 faces', 8, 'only the 8 corner cubes'], [2, 'exactly 2 faces', 12, 'the middle cube of each of the 12 edges'],
+      [1, 'exactly 1 face', 6, 'the centre cube of each of the 6 faces'], [0, 'no paint at all', 1, 'only the one cube hidden in the very middle']]);
+    const cube = '<g stroke="#1f2a44" stroke-width="2.5" fill="none"><polygon points="20,60 120,60 120,160 20,160" fill="#ffd0d0"/><polygon points="20,60 60,20 160,20 120,60" fill="#ffe8e8"/><polygon points="120,60 160,20 160,120 120,160" fill="#f5b5b5"/>'
+      + [1, 2].map((k) => ln(20 + k * 33.3, 60, 20 + k * 33.3, 160, '#1f2a44', 2) + ln(20, 60 + k * 33.3, 120, 60 + k * 33.3, '#1f2a44', 2)
+        + ln(20 + k * 33.3, 60, 60 + k * 33.3, 20, '#1f2a44', 2) + ln(20 + k * 13.3, 60 - k * 13.3, 120 + k * 13.3, 60 - k * 13.3, '#1f2a44', 2)
+        + ln(120 + k * 13.3, 60 - k * 13.3, 120 + k * 13.3, 160 - k * 13.3, '#1f2a44', 2) + ln(120, 60 + k * 33.3, 160, 20 + k * 33.3, '#1f2a44', 2)).join('') + '</g>';
+    return q(`A big cube is made of 3 × 3 × 3 = 27 little cubes. The <b>outside</b> is painted red. How many little cubes have <b>${kind[1]}</b> painted?${svg(160, 160, cube)}`, kind[2],
+      `It is ${kind[3]}: ${kind[2]}.`, { hint: 'Think: corners, edges, faces, and the inside.' });
+  },
+  () => { // rectangle of unit squares
+    const r = rnd(2, 4), c = rnd(3, 6), s = 30;
+    let g = '';
+    for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) g += `<rect x="${x * s}" y="${y * s}" width="${s}" height="${s}" fill="#c9f5d3" stroke="#1f2a44" stroke-width="2"/>`;
+    return q(`Each little square has sides of 1 cm. What is the <b>perimeter</b> (the way all around) of the whole rectangle?${svg(c * s, r * s, g)}`, 2 * (r + c),
+      `${c} + ${r} + ${c} + ${r} = ${2 * (r + c)} cm.`, { hint: 'Walk around the outside and count the little sides.' });
+  },
+];
+
+/* ================= 4. Clever stories ================= */
+const St = [
+  () => { // chickens and cows
+    const cows = rnd(2, 8), hens = rnd(2, 8), H = cows + hens, Lg2 = 4 * cows + 2 * hens;
+    return q(`A farm has chickens 🐔 and cows 🐄. There are <b>${H} heads</b> and <b>${Lg2} legs</b>. How many <b>cows</b>?`, cows,
+      `If all ${H} were chickens: ${2 * H} legs. There are ${Lg2 - 2 * H} extra legs, and each cow brings 2 extra: ${Lg2 - 2 * H} ÷ 2 = ${cows} cows.`, { hint: 'Pretend they are all chickens first.' });
+  },
+  () => { // work backwards
+    const x = rnd(3, 15), m = rnd(2, 4), a = rnd(2, 9), r = x * m + a;
+    return q(`I think of a number. I multiply it by <b>${m}</b>, then add <b>${a}</b>. I get <b>${r}</b>. What was my number?`, x,
+      `Go backwards: ${r} − ${a} = ${r - a}, then ${r - a} ÷ ${m} = ${x}.`, { hint: 'Undo the steps from the end: take away, then divide.' });
+  },
+  () => { // coins
+    const n = rnd(5, 10), t = rnd(1, n - 1), total = 10 * t + 5 * (n - t), [a] = two();
+    return q(`${a} has <b>${n} coins</b>. They are all 5¢ and 10¢ coins, worth <b>${total}¢</b> in all. How many <b>10¢</b> coins?`, t,
+      `If all were 5¢: ${5 * n}¢. The extra ${total - 5 * n}¢ comes from 10¢ coins, 5¢ extra each: ${total - 5 * n} ÷ 5 = ${t}.`, { hint: 'Pretend they are all 5¢ coins first.' });
+  },
+  () => { // snail
+    const D = rnd(6, 12);
+    return q(`A snail 🐌 is at the bottom of a well <b>${D} m</b> deep. Each day it climbs up <b>3 m</b>, each night it slides back <b>2 m</b>. On which day does it reach the top?`, D - 2,
+      `It gains 1 m a day. After ${D - 3} days it is at ${D - 3} m, and on day ${D - 2} it climbs 3 m to the top before night!`, { hint: 'Careful: on the last day it gets out before sliding back.' });
+  },
+  () => { // cutting
+    const n = rnd(3, 8), t = rnd(2, 5);
+    return q(`It takes <b>${t} minutes</b> to saw through a log. How many minutes to cut a log into <b>${n} pieces</b>?`, (n - 1) * t,
+      `${n} pieces need only ${n - 1} cuts: ${n - 1} × ${t} = ${(n - 1) * t} minutes.`, { hint: 'How many cuts make 2 pieces? 3 pieces?' });
+  },
+  () => { // twice as many
+    const k = rnd(3, 12), [a, b] = two(), m = pick([2, 3]);
+    return q(`${a} has <b>${m === 2 ? 'twice' : 'three times'}</b> as many marbles as ${b}. Together they have <b>${k * (m + 1)}</b>. How many does ${a} have?`, k * m,
+      `Think in parts: ${b} = 1 part, ${a} = ${m} parts, ${m + 1} parts = ${k * (m + 1)}, so 1 part = ${k}. ${a} has ${m} × ${k} = ${k * m}.`, { hint: `Draw ${b}'s bag as 1 box and ${a}'s as ${m} boxes.` });
+  },
+  () => { // candies: leftover / short
+    const f = rnd(4, 8), a = rnd(3, 5), r = rnd(1, f - 1), c = a * f + r;
+    return q(`If each kid gets <b>${a}</b> candies, there are <b>${r}</b> left over. If each kid gets <b>${a + 1}</b>, we are <b>${f - r}</b> short. How many kids?`, f,
+      `Giving 1 more candy to each kid needs ${r} + ${f - r} = ${f} more candies, so there are ${f} kids. (And ${c} candies.)`, { hint: 'One extra candy for every kid: how many candies does that take?' });
+  },
+  () => { // sharing difference
+    const b = rnd(5, 15), d = 2 * rnd(1, 5), [x, y] = two();
+    return q(`${x} and ${y} have <b>${2 * b + d}</b> stickers together. ${x} has <b>${d}</b> more than ${y}. How many must ${x} give to ${y} so they have the <b>same</b>?`, d / 2,
+      `${x} has ${b + d}, ${y} has ${b}. To be equal, ${x} gives half the difference: ${d} ÷ 2 = ${d / 2}.`, { hint: 'Giving 1 sticker changes the difference by 2!' });
+  },
+];
+
+// a lesson draws from a bank without repeating a question type until it has used them all
+function deck(bank) {
+  let order = [];
+  return { reset() { order = shuffle(bank.map((_, k) => k)); }, make(i) { if (!order.length) this.reset(); return bank[order[i % order.length]](); } };
+}
+const dP = deck(P), dL = deck(Lg), dS = deck(Sh), dT = deck(St);
+const ALL = [...P.slice(2), ...Lg.slice(2), ...Sh, ...St], dB = deck(ALL);
+
+LessonKit.run({
+  title: 'Math Olympiad',
+  sub: 'Puzzles for clever brains. Every answer comes with the trick!',
+  lang: 'en', voiceWarn: false,
+  cheers: ['GENIUS!', 'OLYMPIAN!', 'BRAIN POWER!', 'MATHEMAGIC!', 'NAILED IT!', 'SMART!'],
+  bits: ['🧠', '★', '🏅', '✦', '💡', '⭐'],
+  lessons: {
+    patterns: { id: 'ol-patterns', emoji: '🔢', title: 'Number Puzzles', sub: 'Patterns, sums, digits and number tricks', count: 6, level: 2, reset: () => dP.reset(), make: (i) => dP.make(i) },
+    logic: { id: 'ol-logic', emoji: '🧩', title: 'Logic & Counting', sub: 'Handshakes, outfits, lines, fences and days', count: 6, level: 2, reset: () => dL.reset(), make: (i) => dL.make(i) },
+    shapes: { id: 'ol-shapes', emoji: '🔺', title: 'Shape Puzzles', sub: 'Count squares and triangles, matchsticks, cubes', count: 6, level: 3, reset: () => dS.reset(), make: (i) => dS.make(i) },
+    stories: { id: 'ol-stories', emoji: '🐔', title: 'Clever Stories', sub: 'Chickens & cows, snails, coins, work backwards', count: 6, level: 3, reset: () => dT.reset(), make: (i) => dT.make(i) },
+    boss: { id: 'ol-boss', emoji: '🏅', title: 'Olympiad BOSS', sub: 'Six hard ones from every topic', count: 6, level: 4, reset: () => dB.reset(), make: (i) => dB.make(i) },
+  },
+});
+</script>
+</body>
+</html>
