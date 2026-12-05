@@ -491,6 +491,7 @@ function toneSvg(t, color) {
 /* ---------- TONE RIDE ---------- */
 let tq, ti, tscore, tfirst;
 function startTones() {
+  if (window.LoloWallet && LoloWallet.lessonStart) LoloWallet.lessonStart(LESSON_IDS.tones); // time measuring
   // make sure every tone shows up, then fill to 10
   const byTone = t => SYLLABLES.filter(s => syllables(s[1])[0][1] === t);
   let list = [1, 2, 3, 4].map(t => pick(byTone(t)));
@@ -562,6 +563,7 @@ function distractors(num) {
   return [...out];
 }
 function startPick() {
+  if (window.LoloWallet && LoloWallet.lessonStart) LoloWallet.lessonStart(LESSON_IDS.pick);
   pq = shuffle(WORDS.map(w => ({ say: w.hz, py: w.py })).concat(shuffle(FINALS.filter(f => f.hz)).slice(0, 4).map(f => ({ say: f.say, py: f.py }))));
   pi = 0; pscore = 0;
   pickRound();
@@ -631,6 +633,7 @@ $('setPick').onclick = e => {
   startSpell();
 };
 function startSpell() {
+  if (window.LoloWallet && LoloWallet.lessonStart) LoloWallet.lessonStart(LESSON_IDS.spell);
   sq = spellSet === 'words'
     ? shuffle(WORDS).map(w => ({ say: w.hz, ans: w.py, tones: true, emo: w.emo }))
     : shuffle(FINALS).map(f => ({ say: f.say, ans: f.fin, tones: false, note: f.note }));

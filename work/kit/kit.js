@@ -159,6 +159,7 @@
     L = C.lessons[key];
     if (!L) return home();
     if (L.reset) L.reset();
+    if (LoloWallet.lessonStart) LoloWallet.lessonStart(L.id); // time measuring (core/wallet.js)
     qs = Array.from({ length: L.count }, (_, i) => L.make(i));
     qi = 0; combo = 0; best = 0; results = [];
     $('title').textContent = L.title;

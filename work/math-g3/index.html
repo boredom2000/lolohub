@@ -241,6 +241,7 @@ const CHEERS = ['BOOM!', 'NAILED IT!', 'GENIUS!', 'YES!!', 'PERFECT!', 'WOW!', '
 let L, qs, qi, typed, tries, firstTry, results, combo, best, askedAt, locked;
 function startLesson(key) {
   L = LESSONS[key];
+  if (L && LoloWallet.lessonStart) LoloWallet.lessonStart(L.id); // time measuring
   used = new Set(); makeWord.order = null;
   qs = Array.from({ length: L.count }, (_, i) => L.make(i));
   qi = 0; combo = 0; best = 0; results = [];

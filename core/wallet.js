@@ -213,15 +213,66 @@
     }
   });
 
+  // ---------- time measuring (home server only; server/timing.js keeps it to tune gold later) ----------
+  // Active time = page visible and a touch / click / key recently (30 s on a game, 90 s on a lesson: reading a word
+  // problem is quiet). A lesson run goes from LoloWallet.lessonStart(id) (the kit calls it; pages without it start
+  // at page load or at the last finish) to lessonDone; a game visit is cut into its paid rounds.
+  const gamePage = /\/play\/([\w-]+)\/(index\.html)?$/.exec(location.pathname);
+  let lastInput = Date.now();
+  for (const t of ['keydown', 'pointerdown', 'pointermove', 'touchstart', 'wheel']) addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true });
+  const active = () => !document.hidden && Date.now() - lastInput < (gamePage ? 30000 : 90000);
+  // every sample waits in a localStorage outbox until the server took it: a request sent while a page closes can be
+  // dropped (tablets, the app's browser pane), so the next hub page sends it again; the server skips repeats by sid
+  const OUTBOX = 'lolo-time-outbox';
+  const outbox = () => { try { return JSON.parse(localStorage.getItem(OUTBOX)) || []; } catch (e) { return []; } };
+  const setOutbox = (a) => { try { localStorage.setItem(OUTBOX, JSON.stringify(a.slice(-50))); } catch (e) { /* private mode */ } };
+  const post = (s) => fetch('/_api/time', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s), keepalive: true })
+    .then((r) => { if (r.ok) setOutbox(outbox().filter((x) => x.sid !== s.sid)); }, () => {});
+  const sendTime = (sample) => {
+    if (W.public || location.protocol !== 'http:' && location.hostname !== 'localhost') return; // home server only
+    sample.sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    sample.at = Date.now();
+    setOutbox(outbox().concat(sample));
+    if (W.server) post(sample);
+  };
+  W.ready.then(() => {
+    if (!W.server) return;
+    const week = Date.now() - 7 * DAY;
+    const keep = outbox().filter((s) => s.at > week);
+    setOutbox(keep);
+    keep.forEach(post);
+  });
+  let run = { id: null, act: 0, t0: Date.now() };
+  W.lessonStart = (id) => {
+    if (run.id && run.act >= 5) sendTime({ k: 'l', id: run.id, act: run.act, wall: (Date.now() - run.t0) / 1000, fin: false });
+    run = { id, act: 0, t0: Date.now() };
+  };
+  const game = { act: 0, cur: 0, segs: [], paid: 0, t0: Date.now() };
+  const flushGame = (endRound) => {
+    if (endRound && game.cur) { game.segs.push(game.cur); game.cur = 0; }
+    if (game.act >= 2) sendTime({ k: 'g', id: gamePage[1], act: game.act, wall: (Date.now() - game.t0) / 1000, segs: game.segs, paid: game.paid });
+    Object.assign(game, { act: 0, segs: [], paid: 0, t0: Date.now() });
+  };
+  setInterval(() => {
+    if (!active()) return;
+    if (gamePage) { game.act++; game.cur++; } else run.act++;
+  }, 1000);
+  if (gamePage) addEventListener('visibilitychange', () => { if (document.hidden) flushGame(true); });
+  addEventListener('pagehide', () => {
+    if (gamePage) flushGame(true);
+    else if (run.id) W.lessonStart(null); // left in the middle of a lesson
+  });
+
   // finish a lesson: earn, then celebrate
   W.lessonDone = async (lessonId, score, opts = {}) => {
+    sendTime({ k: 'l', id: lessonId, act: run.act, wall: (Date.now() - run.t0) / 1000, fin: true, score });
+    run = { id: null, act: 0, t0: Date.now() };
     const reward = await W.earn(lessonId, score);
     await W.celebrate(reward, opts);
     return reward;
   };
 
   // ---------- game pages: pay per round ----------
-  const gamePage = /\/play\/([\w-]+)\/(index\.html)?$/.exec(location.pathname);
   if (gamePage) {
     const id = gamePage[1];
     let gate = null;
@@ -247,6 +298,7 @@
       played = 0;
       const r = await W.spend(id);
       if (!r.ok) { showGate(r.price, overtime); return false; }
+      if (r.price) game.paid++;
       const more = overtime ? ` <span style="color:#fff">· ${(W.game(id) || {}).minutes} more min</span>` : '';
       if (r.price) toast(`−${r.price} ${W.coin(20)}${more} <span style="color:#fff">· ${W.gold} left</span>`);
       return true;
@@ -257,8 +309,6 @@
     if (document.body) start(); else addEventListener('DOMContentLoaded', start);
     // long rounds: one payment covers the game's catalog "minutes" of real play (page visible, a touch, click or key
     // in the last 30 s); a game still going 25% past that is charged again, so a 15-minute battle costs about 3 rounds
-    let lastInput = Date.now();
-    for (const t of ['keydown', 'pointerdown', 'pointermove', 'touchstart']) addEventListener(t, () => { lastInput = Date.now(); }, { capture: true, passive: true });
     setInterval(() => {
       const game = W.catalog && W.game(id);
       if (!game || !game.minutes || gate || free() || document.hidden || Date.now() - lastInput > 30000) return;
@@ -266,6 +316,7 @@
     }, 1000);
     // round breaks: every game calls loloAd(name, done) before its next round
     const orig = window.loloAd;
-    if (orig) window.loloAd = (name, done) => { pay().then((ok) => { if (ok) orig(name, done); }); };
+    // (a round break also closes the round for the time measuring)
+    if (orig) window.loloAd = (name, done) => { if (game.cur) { game.segs.push(game.cur); game.cur = 0; } pay().then((ok) => { if (ok) orig(name, done); }); };
   }
 })();
