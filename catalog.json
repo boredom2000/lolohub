@@ -234,6 +234,8 @@
     }
   ],
   "play": [
+    { "id": "lolomusic", "name": "BEAT LAB", "emoji": "🎵", "colors": ["#ffd23f", "#ff2fd6"], "price": 0, "minutes": 0, "round": "free, make music as long as you like",
+      "blurb": "Make your own music! Paint drums, bass, guitar and 17 more sounds on a big grid, save your loops with a name and an icon, then drag them into a whole song." },
     { "id": "lologems", "name": "GEM POP", "emoji": "💎", "colors": ["#19f7ff", "#ff2fd6"], "price": 10, "minutes": 4, "round": "25 moves, about 3-4 min",
       "blurb": "Swap gems to line up 3 or more. Make line blasters, bombs and spinning rainbows, chain combos and get 3 stars in 25 moves!" },
     { "id": "loloslice", "name": "SLICE STORM", "emoji": "🍉", "colors": ["#7dff2f", "#ff3b55"], "price": 6, "minutes": 2.5, "round": "one run, about 2-3 min",
